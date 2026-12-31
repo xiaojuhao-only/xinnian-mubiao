@@ -1,0 +1,32 @@
+// 开发时用：在浏览器控制台先跑 seed.js 再跑本文件，自动点一遍主要流程，返回结果列表
+window.flowTest = async function () {
+  const TOP = () => [...document.querySelectorAll('.layer:not(.out)')].pop();
+  const C = (a, i = 0) => { const e = TOP().querySelectorAll(`[data-act="${a}"]`)[i]; if (!e) throw new Error(`找不到 ${a}，当前 ${TOP().className}`); e.click(); };
+  const T = (s, v) => { const e = TOP().querySelector(s); e.value = v; ['input', 'change'].forEach(n => e.dispatchEvent(new Event(n, { bubbles: true }))); };
+  const ST = () => JSON.parse(localStorage['xinnianmubiao.v1']), G = id => ST().goals.find(g => g.id === id);
+  const at = c => TOP().className.includes(c), W = ms => new Promise(r => setTimeout(r, ms));
+  const out = [], errs = [], ok = (n, c) => out.push((c ? '通过 ' : '失败 ') + n);
+  addEventListener('error', e => errs.push(e.message)); window.__x = 0;
+  C('newGoal'); C('pickType', 0); C('wizNext'); ok('空名不能继续', !!TOP().querySelector('#gname'));
+  T('#gname', '<img src=x onerror=__x=1>'); ok('按钮变亮', !TOP().querySelector('.foot .cta').classList.contains('off'));
+  C('wizNext'); C('wizBack'); C('wizBack'); C('wizBack'); ok('放弃前确认', at('v-confirm')); C('back'); ok('继续编辑', at('v-wizard'));
+  C('pickType', 0); C('wizNext'); C('schedType', 2); C('schedTimes', 1); C('wizNext');
+  T('[data-bind=end]', '2026-01-01'); C('wizNext'); ok('结束早于开始被拦', at('v-wizard'));
+  T('[data-bind=end]', '2027-12-31'); C('wizNext'); ok('种下后到菜地', at('v-plot')); await W(200);
+  ok('输入内容不会当代码执行', !document.querySelector('.layer img') && !window.__x); ok('每周 4 次', ST().goals.pop().sched.times === 4); C('back');
+  C('goal', 4); C('logOpen'); T('#logv', 'abc'); C('logSave'); ok('非数字被拦', at('v-log')); T('#logv', '64.5'); C('logSave'); ok('达标弹层', at('v-confirm'));
+  C('cfOk'); ok('标记完成', G('t2').status === 'done'); C('goalMenu'); C('setStatus'); ok('恢复进行', G('t2').status === 'active');
+  C('goalMenu'); C('editGoal'); T('[data-bind=to]', '60'); C('editSave'); ok('编辑后记录保留', G('t2').to === 60 && G('t2').entries.length === 6);
+  C('goalMenu'); C('delGoal'); C('cfOk'); ok('删除后回首页', at('v-home') && !G('t2'));
+  C('threeAdd'); T('#threein', '第三件'); C('threeSave'); ok('三件事满了不再加', ST().three['2027-07-14'].length === 3 && !TOP().querySelector('[data-act=threeAdd]'));
+  C('journal'); C('write'); T('#wtext', '测试\n换行'); C('wmood', 4); C('wsave'); T('#jq', '换行'); ok('搜索日记', document.querySelectorAll('#jlist .jcard').length === 1);
+  C('jopen'); C('wdel'); C('cfOk'); ok('删除日记', ST().journal.length === 2);
+  C('review'); T('[data-bindv="a.all"]', '不错的一周'); C('rmood', 3); C('rsave'); ok('复盘存档', ST().journal.some(j => j.kind === 'week' && j.week === '2027-07-05' && j.mood === 4));
+  C('review'); history.back(); await W(400); ok('返回键关掉一层', at('v-journal')); history.back(); await W(400); ok('再返回到首页', at('v-home'));
+  C('catchup'); C('toggleDay', 0); C('pass', 0); C('postpone', 1); ok('补救：改期一周', G('s1').steps[1].due === '2027-07-21'); C('back');
+  C('goal', 4); C('stepDone', 1); C('stepDone', 2); ok('步骤全完成弹层', at('v-confirm')); C('back'); T('#newstep', '不停歇游 50 米'); C('quickStep'); ok('追加步骤', G('s1').steps.length === 4); C('back');
+  C('settings'); C('counter', 1); C('back'); ok('切换连续计数', ST().settings.counter === 'streak');
+  C('layout'); C('group', 1); C('back'); ok('按类别分组', document.querySelectorAll('.v-home .sec').length >= 4);
+  C('runStart'); C('runNext'); C('runPause'); C('runQuit'); C('cfOk'); ok('中途结束也记录', G('r1').runs['2027-07-14'].length === 1 && G('r1').done['2027-07-14'] === 1); C('back');
+  return { out, errs };
+};
