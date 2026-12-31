@@ -1,5 +1,7 @@
 # 新年目标
 
+在线使用：https://xiaojuhao-only.github.io/xinnian-mubiao/
+
 手机网页版的个人目标管理应用。没有服务器、没有构建步骤，数据存在浏览器本地（localStorage）。
 
 - `index.html` 入口；`style.css` 样式
